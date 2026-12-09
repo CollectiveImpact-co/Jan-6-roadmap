@@ -59,9 +59,11 @@ test('a private plan gains the meeting rows once and keeps team changes and dele
   const funding = app.state.tasks.find(t => t.id === 't22');
   assert.match(funding.notes, /Call after lunch\./);
   assert.match(funding.notes, /\$250K/);
-  assert.deepEqual({ ...JSON.parse(JSON.stringify(funding)), notes: pipeline.notes }, pipeline);
+  assert.deepEqual(JSON.parse(JSON.stringify(funding)), {
+    ...pipeline, ws: 'parked', s: 31, d: 1, notes: funding.notes
+  });
   assert.equal(app.state.markers[0].label, 'Board check-in');
-  assert.equal(app.state.ws.length, 3);
+  assert.equal(app.state.ws.length, 9);
   assert.equal(app.state.tasks.find(t => t.id === 'ownership-doc').ws, 'custom-pm');
   assert.equal(app.state.tasks.some(t => t.id === 't33'), false);
   assert.equal(app.state.tasks.find(t => t.id === 'goal-stage').deps.length, 0);
@@ -75,4 +77,53 @@ test('a private plan gains the meeting rows once and keeps team changes and dele
   assert.equal(new Set(ids).size, ids.length);
   app.renderVals().resetAll();
   assert.equal(app.state.tasks.filter(t => t.id.startsWith('goal-')).length, 12);
+});
+
+test('the grouped plan distinguishes Chamber and Fund work and schedules the verification send', () => {
+  const app = openPrivateRoadmap();
+  const tasks = new Map(app.state.tasks.map(t => [t.id, t]));
+  for (const [ws, ids] of Object.entries({
+    event: ['event', 't8', 'goal-stage', 'goal-council', 'staffing-gaps'],
+    members: ['t18', 'goal-founding-members', 'founding-send'],
+    funding: ['goal-total-funding', 'funding-followup'],
+    cf: ['goal-fund-pledge', 'goal-verified', 'goal-microgrants', 'site-content'],
+    website: ['t36', 'chamber-site-implementation', 'goal-site'],
+    outreach: ['verification-send', 'instagram-outreach', 'event-invite-send', 'outreach-inbox'],
+    comms: ['goal-creator-posts', 'goal-media', 'marketing-session', 'marketing-engine'],
+    pm: ['team-roles', 'weekly-status', 'ownership-doc', 'ownership-session'],
+    parked: ['t22', 'park-hire', 'park-homeless', 'park-real-estate']
+  })) {
+    for (const id of ids) assert.equal(tasks.get(id).ws, ws, id);
+  }
+  app.patch('goal-attendance', t => { t.status = 'doing'; });
+  const send = app.state.tasks.find(t => t.id === 'verification-send');
+  assert.deepEqual([send.s, send.d], [3, 2]);
+  assert.ok(send.deps.includes('site-content'));
+  assert.deepEqual(Array.from(tasks.get('goal-site').deps), ['chamber-site-implementation']);
+  assert.equal(tasks.get('outreach-inbox').status, 'done');
+  const parked = app.renderVals().groups.find(g => g.name === 'Parked until after Jan 6');
+  assert.ok(parked.tasks.every(t => t.dueLabel === 'After 1/6' && !t.ownerText.includes('runs past event')));
+});
+
+test('regrouping a previously updated plan respects a deleted goal and existing edits', () => {
+  const legacy = {
+    tasks: [
+      { id: 'goal-registrations', title: 'Team registration tracker', ws: 'event', s: 2, d: 29, owners: ['Claire'], status: 'doing', notes: 'RSVP update.', deps: [] },
+      { id: 'crew', title: 'Crew setup', ws: 'venue', s: 4, d: 2, owners: ['Lei Lei'], status: 'todo', notes: '', deps: [] },
+      { id: 't36', title: 'Content review', ws: 'comms', s: 10, d: 3, owners: ['Michael'], status: 'doing', notes: 'Keep the edits.', deps: [] }
+    ],
+    ws: [{ id: 'event', name: 'Event' }, { id: 'venue', name: 'Venue & event production' }, { id: 'comms', name: 'Comms & web' }],
+    markers: []
+  };
+  const storage = new Map([['gantt-jan6-v2', JSON.stringify({ doc: legacy, meetingGoalsApplied: true })]]);
+  let app = openPrivateRoadmap(storage);
+  const byId = new Map(app.state.tasks.map(t => [t.id, t]));
+  assert.equal(byId.has('goal-media'), false);
+  assert.equal(byId.get('crew').ws, 'event');
+  assert.deepEqual(JSON.parse(JSON.stringify(byId.get('goal-registrations'))), legacy.tasks[0]);
+  assert.equal(byId.get('chamber-site-implementation').s, 13);
+  app.setState({ selId: 'instagram-outreach' });
+  app.renderVals().deleteSel();
+  app = openPrivateRoadmap(storage);
+  assert.ok(!app.state.tasks.some(t => t.id === 'instagram-outreach'));
 });
