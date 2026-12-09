@@ -75,6 +75,39 @@ test('manual row order survives edits and reloads without changing dates or othe
   assert.equal(rows('Connection Fund')[3], app.state.selId);
 });
 
+test('collapsed workstreams can be dragged or nudged into a new order that persists', () => {
+  const storage = new Map();
+  let app = openPrivateRoadmap(storage, { requestAnimationFrame: () => {} });
+  const ids = () => Array.from(app.state.ws, w => w.id);
+  const group = id => app.renderVals().groups.find(g => g.id === id);
+  const before = ids();
+  const [event, a, b, c] = before;
+  assert.equal(event, 'event');
+  assert.equal(group(a).canReorder, false);
+  group(a).toggle(); group(c).toggle();
+  assert.equal(group(a).canReorder, true);
+  assert.equal(group(event).canReorder, false);
+
+  const box = { getBoundingClientRect: () => ({ top: 0, height: 32 }), contains: () => false };
+  const ev = y => ({ clientY: y, currentTarget: box, preventDefault() {}, dataTransfer: { setData() {} } });
+  group(a).dragStart(ev(0));
+  group(c).dragOver(ev(30));
+  assert.deepEqual({ ...app.state.dropHint }, { ws: c, after: true });
+  group(c).drop(ev(30));
+  assert.deepEqual(ids(), [event, b, c, a, ...before.slice(4)]);
+  assert.equal(app.state.dropHint, null);
+
+  // Dropping above the fixed event workstream keeps it first.
+  group(c).dragStart(ev(0));
+  group(event).drop(ev(0));
+  group(c).reorderKey({ key: 'ArrowUp', preventDefault() {} });
+  group(c).reorderKey({ key: 'ArrowUp', preventDefault() {} });
+  assert.deepEqual(ids().slice(0, 4), [event, c, b, a]);
+
+  app = openPrivateRoadmap(storage);
+  assert.deepEqual(ids().slice(0, 4), [event, c, b, a]);
+});
+
 test('January 6 outcomes stay on time and later deadlines are flagged', () => {
   const app = openPrivateRoadmap();
   const rows = app.renderVals().groups.flatMap(group => group.tasks);
