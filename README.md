@@ -4,7 +4,7 @@ A single-file Gantt chart (`index.html`). Open it in a browser, or host it on an
 
 ## Editing
 
-- **+ Add task**: adds a task to *Outreach & invites*.
+- **+ Add task**: adds a task to *Outreach / HubSpot (Jaimey)*.
 - **+** on a workstream header: adds a task to that workstream.
 - **+** at the end of a task row: inserts a new task directly below it, with the same dates.
 - **+ Workstream**: adds a new workstream group. Click any workstream name to rename it, change its color, move it up or down, or delete it (only once it has no tasks).
