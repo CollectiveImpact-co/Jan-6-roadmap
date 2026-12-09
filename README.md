@@ -6,7 +6,7 @@ A single-file Gantt chart (`index.html`). Open it in a browser, or host it on an
 
 - Use the arrow beside a workstream name to collapse or expand its tasks. Each browser remembers its own choices.
 - Drag the grip beside a task name above or below another task in the same workstream. You can also focus the grip and use the up and down arrow keys. The roadmap saves the row order independently of the task dates.
-- When a workstream is collapsed, a grip appears beside its arrow. Drag it above or below another workstream header to reorder workstreams, or focus the grip and use the up and down arrow keys. The January 6 event workstream always stays first.
+- When a workstream is collapsed, a grip appears beside its arrow. Drag it above or below another workstream header to reorder workstreams, or focus the grip and use the up and down arrow keys.
 - **+ Add task**: adds a task to *Club verification outreach*.
 - **+** on a workstream header: adds a task to that workstream.
 - **+** at the end of a task row: inserts a new task directly below it, with the same dates.
