@@ -10,7 +10,8 @@ A single-file Gantt chart (`index.html`). Open it in a browser, or host it on an
 - **+ Add task**: adds a task to *Club verification outreach*.
 - **+** on a workstream header: adds a task to that workstream.
 - **+** at the end of a task row: inserts a new task directly below it, with the same dates.
-- Click a line between two tasks to select it, then click the red **×** on the line to delete that link. You can also Tab to a line and press Delete. Click the line again, or press Escape, to deselect it.
+- **Milestones**: open a task and click **+ Add milestone** to mark a checkpoint inside it, such as *3 organizations signed up*. Each milestone shows as a small diamond on that task's bar. Click a diamond, or Tab to it and press Enter, to see its label, date and task, with an **Edit in task** button. Click it again, click elsewhere or press Escape to close the details. Dragging from a diamond still moves the task. Milestone rows are listed by date when you open the task and stay put while you edit them. Milestones keep their place within the task when you move it. If you shorten the task, any milestone past the new due date shows on its last day. Exported CSVs include a `milestones` column when any task has one.
+- Click a line between two tasks to select it, then click the red **×** on the line to delete that link. You can also Tab to a line and press Delete. Click the line again, click anywhere else on the page, or press Escape to deselect it.
 - **+ Workstream**: adds a new workstream group. Click any workstream name to rename it, change its color, move it up or down, or delete it (only once it has no tasks).
 - **+ Marker**: adds a labeled vertical line on a date, such as a milestone or deadline. Drag the marker's label in the header to move it to another day, or focus it and use the left and right arrow keys (hold Shift to move a week). Click the label to edit or delete it.
 

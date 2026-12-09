@@ -21,6 +21,7 @@ function openPrivateRoadmap(storage = new Map(), globals = {}) {
     },
     sessionStorage: { getItem: () => null },
     confirm: () => true,
+    document: { addEventListener() {}, removeEventListener() {} },
     ...globals
   };
   const localLogic = logic.replace(/const SUPABASE_URL = '[^']*';/, "const SUPABASE_URL = '';");
@@ -265,4 +266,171 @@ test('clicking a dependency line selects it and its delete button removes only t
   line('t3>t6').onKey({ key: 'Delete', preventDefault() { prevented = true; } });
   assert.equal(prevented, true);
   assert.equal(deps('t6').includes('t3'), false);
+});
+
+test('a selected link is deselected by Escape or a click elsewhere, but not by clicking the link or its delete button', () => {
+  const listeners = {};
+  const document = {
+    addEventListener: (k, f) => listeners[k] = f,
+    removeEventListener: (k, f) => { if (listeners[k] === f) delete listeners[k]; }
+  };
+  const app = openPrivateRoadmap(new Map(), { document });
+  const view = () => app.renderVals();
+  const select = () => view().arrows.find(a => a.key === 't1>t6').select({ stopPropagation() {} });
+  const down = match => listeners.pointerdown({ target: { closest: sel => match && sel.includes(match) ? {} : null } });
+
+  select();
+  down('[data-link]');
+  down('[data-link-delete]');
+  assert.equal(view().linkSelOpen, true);
+  down(null);
+  assert.equal(view().linkSelOpen, false);
+
+  select();
+  listeners.keydown({ key: 'Enter' });
+  assert.equal(view().linkSelOpen, true);
+  listeners.keydown({ key: 'Escape' });
+  assert.equal(view().linkSelOpen, false);
+});
+
+test('task milestones are edited in the task modal, drawn only on that task bar, and move with the task', () => {
+  const storage = new Map();
+  let app = openPrivateRoadmap(storage, { requestAnimationFrame: () => {} });
+  const task = () => app.state.tasks.find(t => t.id === 't6');
+  const bar = id => app.renderVals().groups.flatMap(g => g.tasks).find(t => t.id === id);
+  app.patch('t6', t => { t.s = 4; t.d = 6; });
+  app.setState({ selId: 't6' });
+
+  app.renderVals().addMilestone();
+  app.renderVals().addMilestone();
+  let ms = app.renderVals().selMilestones;
+  assert.equal(ms.length, 2);
+  assert.equal(ms[0].date, app.renderVals().selEnd);
+  ms[0].onLabel({ target: { value: '3 organizations signed up' } });
+  ms[1].onLabel({ target: { value: '5 organizations signed up' } });
+  // Pick the second day of the task for the first milestone.
+  const startIso = app.renderVals().selStart;
+  const second = new Date(startIso + 'T00:00:00'); second.setDate(second.getDate() + 1);
+  const p = n => String(n).padStart(2, '0');
+  app.renderVals().selMilestones.find(m => m.label.startsWith('3')).onDate({ target: { value: second.getFullYear() + '-' + p(second.getMonth() + 1) + '-' + p(second.getDate()) } });
+
+  ms = app.renderVals().selMilestones;
+  assert.deepEqual(Array.from(ms, m => m.label), ['3 organizations signed up', '5 organizations signed up']);
+  assert.deepEqual(Array.from(task().milestones, m => m.off).sort(), [1, 5]);
+  const dw = app.dw();
+  assert.deepEqual(Array.from(bar('t6').milestones, m => m.left), [1 * dw + dw / 2 - 7, 5 * dw + dw / 2 - 7]);
+  assert.match(bar('t6').milestones[0].title, /^3 organizations signed up · \d+\/\d+$/);
+  assert.ok(app.renderVals().groups.flatMap(g => g.tasks).filter(t => t.id !== 't6').every(t => t.milestones.length === 0));
+
+  // Moving the task keeps milestones on the same task days; shortening it pins them to the last day.
+  app.patch('t6', t => t.s += 3);
+  assert.deepEqual(Array.from(task().milestones, m => m.off).sort(), [1, 5]);
+  app.patch('t6', t => t.d = 3);
+  assert.deepEqual(Array.from(bar('t6').milestones, m => m.left), [1 * dw + dw / 2 - 7, 2 * dw + dw / 2 - 7]);
+
+  app = openPrivateRoadmap(storage, { requestAnimationFrame: () => {} });
+  assert.equal(task().milestones.length, 2);
+  app.setState({ selId: 't6' });
+  app.renderVals().selMilestones.forEach(m => m.remove());
+  assert.equal('milestones' in task(), false);
+});
+
+test('clicking a milestone diamond shows its details without opening or moving the task', () => {
+  const listeners = {}, docListeners = {};
+  const window = { addEventListener: (k, f) => listeners[k] = f, removeEventListener: k => delete listeners[k] };
+  const document = { addEventListener: (k, f) => docListeners[k] = f, removeEventListener() {} };
+  const app = openPrivateRoadmap(new Map(), { window, document, requestAnimationFrame: () => {} });
+  app.patch('t6', t => { t.s = 4; t.d = 6; t.milestones = [{ id: 'a', label: '3 organizations signed up', off: 2 }]; });
+  const diamond = () => app.renderVals().groups.flatMap(g => g.tasks).find(t => t.id === 't6').milestones[0];
+  const at = x => ({ clientX: x, button: 0, preventDefault() {}, stopPropagation() {} });
+  const docDown = match => docListeners.pointerdown({ target: { closest: sel => match && sel.includes(match) ? {} : null } });
+  const start = app.state.tasks.find(t => t.id === 't6').s;
+
+  assert.equal(app.renderVals().msPopOpen, false);
+  docDown('[data-milestone-mark]');
+  diamond().onDown(at(300));
+  listeners.pointerup(at(301));
+  let view = app.renderVals();
+  assert.equal(view.msPopOpen, true);
+  assert.equal(view.msPop.label, '3 organizations signed up');
+  assert.equal(view.msPop.task, app.state.tasks.find(t => t.id === 't6').title);
+  assert.match(view.msPop.date, /Dec/);
+  assert.equal(app.state.selId, null);
+  assert.equal(app.state.tasks.find(t => t.id === 't6').s, start);
+  assert.equal(diamond().open, true);
+
+  docDown('[data-ms-pop]');
+  assert.equal(app.renderVals().msPopOpen, true);
+  docDown(null);
+  assert.equal(app.renderVals().msPopOpen, false);
+
+  diamond().onKey({ key: 'Enter', preventDefault() {} });
+  assert.equal(app.renderVals().msPopOpen, true);
+  docListeners.keydown({ key: 'Escape' });
+  assert.equal(app.renderVals().msPopOpen, false);
+
+  diamond().onKey({ key: ' ', preventDefault() {} });
+  app.renderVals().msPop.edit();
+  assert.equal(app.renderVals().msPopOpen, false);
+  assert.equal(app.state.selId, 't6');
+  app.setState({ selId: null });
+
+  // Dragging from a diamond still moves the task.
+  diamond().onDown(at(300));
+  listeners.pointermove(at(300 + 2 * app.dw()));
+  listeners.pointerup(at(300 + 2 * app.dw()));
+  assert.equal(app.state.tasks.find(t => t.id === 't6').s, start + 2);
+  assert.equal(app.renderVals().msPopOpen, false);
+});
+
+test('milestone rows hold their order while dates are edited, and half-typed dates are not forced into range', () => {
+  const app = openPrivateRoadmap(new Map(), { requestAnimationFrame: () => {} });
+  app.patch('t6', t => { t.d = 6; t.milestones = [{ id: 'late', label: 'late', off: 4 }, { id: 'early', label: 'early', off: 1 }]; });
+  const task = () => app.state.tasks.find(t => t.id === 't6');
+  const rows = () => Array.from(app.renderVals().selMilestones, m => m.id);
+  const row = id => app.renderVals().selMilestones.find(m => m.id === id);
+  const off = id => task().milestones.find(m => m.id === id).off;
+  const iso = o => { const d = new Date(2026, 11, 7 + o), p = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); };
+  const s = task().s;
+
+  app.setState({ selId: 't6' });
+  assert.deepEqual(rows(), ['early', 'late']);
+  app.renderVals().addMilestone();
+  const added = rows()[2];
+  assert.equal(off(added), 5);
+
+  // Moving the new milestone before the others leaves its row where it is.
+  row(added).onDate({ target: { value: iso(s) } });
+  assert.equal(off(added), 0);
+  assert.deepEqual(rows(), ['early', 'late', added]);
+
+  // A half-typed date outside the task stays in the box and does not move the milestone.
+  row(added).onDate({ target: { value: '0002-12-09' } });
+  assert.equal(row(added).date, '0002-12-09');
+  assert.equal(off(added), 0);
+  row(added).onDate({ target: { value: iso(s + 3) } });
+  assert.equal(off(added), 3);
+  row(added).onDateBlur();
+  assert.equal(row(added).date, iso(s + 3));
+
+  // A finished date outside the task is pulled to the nearest task day once the field loses focus.
+  row(added).onDate({ target: { value: iso(s + 40) } });
+  assert.equal(off(added), 3);
+  row(added).onDateBlur();
+  assert.equal(off(added), 5);
+  assert.equal(row(added).date, iso(s + 5));
+  assert.deepEqual(rows(), ['early', 'late', added]);
+
+  // A half-typed date left behind when the modal closes is forgotten.
+  row(added).onDate({ target: { value: iso(s) } });
+  row(added).onDateBlur();
+  row(added).onDate({ target: { value: '0002-12-09' } });
+  app.setState({ selId: null }); app.renderVals();
+  app.setState({ selId: 't6' });
+  assert.equal(row(added).date, iso(s));
+
+  // Reopening the task shows the rows in date order.
+  app.setState({ selId: null }); app.renderVals();
+  app.setState({ selId: 't6' });
+  assert.deepEqual(rows(), [added, 'early', 'late']);
 });
