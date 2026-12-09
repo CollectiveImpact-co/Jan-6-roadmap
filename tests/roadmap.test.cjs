@@ -88,6 +88,8 @@ test('collapsed workstreams can be dragged or nudged into a new order that persi
   group(a).toggle(); group(c).toggle();
   assert.equal(group(a).canReorder, true);
   assert.equal(group(event).canReorder, false);
+  group(event).toggle();
+  assert.equal(group(event).canReorder, true);
 
   const box = { getBoundingClientRect: () => ({ top: 0, height: 32 }), contains: () => false };
   const ev = y => ({ clientY: y, currentTarget: box, preventDefault() {}, dataTransfer: { setData() {} } });
@@ -98,12 +100,20 @@ test('collapsed workstreams can be dragged or nudged into a new order that persi
   assert.deepEqual(ids(), [event, b, c, a, ...before.slice(4)]);
   assert.equal(app.state.dropHint, null);
 
-  // Dropping above the fixed event workstream keeps it first.
+  // The event workstream can be dragged and nudged like any other.
+  group(event).dragStart(ev(0));
+  group(b).dragOver(ev(30));
+  group(b).drop(ev(30));
+  assert.deepEqual(ids().slice(0, 4), [b, event, c, a]);
   group(c).dragStart(ev(0));
-  group(event).drop(ev(0));
-  group(c).reorderKey({ key: 'ArrowUp', preventDefault() {} });
-  group(c).reorderKey({ key: 'ArrowUp', preventDefault() {} });
+  group(b).drop(ev(0));
+  assert.deepEqual(ids().slice(0, 4), [c, b, event, a]);
+  group(event).reorderKey({ key: 'ArrowUp', preventDefault() {} });
+  group(event).reorderKey({ key: 'ArrowUp', preventDefault() {} });
   assert.deepEqual(ids().slice(0, 4), [event, c, b, a]);
+  group(event).reorderKey({ key: 'ArrowDown', preventDefault() {} });
+  assert.deepEqual(ids().slice(0, 4), [c, event, b, a]);
+  group(event).reorderKey({ key: 'ArrowUp', preventDefault() {} });
 
   app = openPrivateRoadmap(storage);
   assert.deepEqual(ids().slice(0, 4), [event, c, b, a]);
