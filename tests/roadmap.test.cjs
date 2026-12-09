@@ -28,6 +28,52 @@ function openPrivateRoadmap(storage = new Map()) {
   return app;
 }
 
+test('workstreams collapse independently and links follow the visible rows', () => {
+  const storage = new Map();
+  const app = openPrivateRoadmap(storage);
+  const view = () => app.renderVals();
+  const group = name => view().groups.find(g => g.name === name);
+  const before = view();
+  const event = group('Chamber of Connection event (Jan 6)');
+  event.toggle();
+  assert.equal(group(event.name).count, event.count);
+  assert.equal(group(event.name).tasks.length, 0);
+  assert.equal(view().bodyH, before.bodyH - event.count * 34);
+  const shown = new Set(view().groups.flatMap(g => g.tasks.map(t => t.id)));
+  const visibleLinks = app.state.tasks.filter(t => shown.has(t.id))
+    .flatMap(t => t.deps.filter(dep => shown.has(dep)));
+  assert.equal(view().arrows.length, visibleLinks.length);
+  group('Connection Fund').toggle();
+  group(event.name).toggle();
+  assert.equal(group(event.name).expanded, true);
+  const reopened = openPrivateRoadmap(storage);
+  const fund = reopened.renderVals().groups.find(g => g.name === 'Connection Fund');
+  assert.equal(fund.expanded, false);
+  fund.add();
+  assert.equal(reopened.renderVals().groups.find(g => g.name === fund.name).tasks.length, fund.count + 1);
+});
+
+test('manual row order survives edits and reloads without changing dates or other workstreams', () => {
+  const storage = new Map();
+  let app = openPrivateRoadmap(storage);
+  const rows = name => Array.from(app.renderVals().groups.find(g => g.name === name).tasks, t => t.id);
+  const before = rows('Connection Fund');
+  const other = rows('Chamber funding');
+  const tasks = JSON.stringify(app.state.tasks);
+  const last = before.at(-1);
+  app.reorderTask(last, before[0], false);
+  assert.deepEqual(rows('Connection Fund'), [last, ...before.slice(0, -1)]);
+  assert.equal(JSON.stringify(app.state.tasks), tasks);
+  app.reorderTask(last, other[0], false);
+  assert.deepEqual(rows('Chamber funding'), other);
+  app = openPrivateRoadmap(storage);
+  assert.equal(rows('Connection Fund')[0], last);
+  app.reorderTask(last, before[1], true);
+  assert.deepEqual(rows('Connection Fund').slice(0, 3), [before[0], before[1], last]);
+  app.insertTask('cf', app.state.tasks.find(t => t.id === last));
+  assert.equal(rows('Connection Fund')[3], app.state.selId);
+});
+
 test('January 6 outcomes stay on time and later deadlines are flagged', () => {
   const app = openPrivateRoadmap();
   const rows = app.renderVals().groups.flatMap(group => group.tasks);
