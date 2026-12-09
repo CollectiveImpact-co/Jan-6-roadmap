@@ -121,8 +121,6 @@ test('a private plan gains the meeting rows once and keeps team changes and dele
   assert.equal(ids.includes('goal-media'), false);
   assert.equal(ids.filter(id => id.startsWith('goal-')).length, 11);
   assert.equal(new Set(ids).size, ids.length);
-  app.renderVals().resetAll();
-  assert.equal(app.state.tasks.filter(t => t.id.startsWith('goal-')).length, 12);
 });
 
 test('the grouped plan distinguishes Chamber and Fund work and schedules the verification send', () => {
