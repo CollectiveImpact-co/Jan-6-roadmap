@@ -4,7 +4,9 @@ A single-file Gantt chart (`index.html`). Open it in a browser, or host it on an
 
 ## Editing
 
-- **+ Add task**: adds a task to *Outreach & invites*.
+- Use the arrow beside a workstream name to collapse or expand its tasks. Each browser remembers its own choices.
+- Drag the grip beside a task name above or below another task in the same workstream. You can also focus the grip and use the up and down arrow keys. The roadmap saves the row order independently of the task dates.
+- **+ Add task**: adds a task to *Outreach / HubSpot (Jaimey)*.
 - **+** on a workstream header: adds a task to that workstream.
 - **+** at the end of a task row: inserts a new task directly below it, with the same dates.
 - **+ Workstream**: adds a new workstream group. Click any workstream name to rename it, change its color, move it up or down, or delete it (only once it has no tasks).
