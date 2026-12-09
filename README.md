@@ -1,0 +1,33 @@
+# Road to January 6 — Gantt roadmap
+
+A single-file Gantt chart (`index.html`). Open it in a browser, or host it on any static host (e.g. GitHub Pages).
+
+## Editing
+
+- **+ Add task**: adds a task to *Outreach & invites*.
+- **+** on a workstream header: adds a task to that workstream.
+- **+** at the end of a task row: inserts a new task directly below it, with the same dates.
+- **+ Workstream**: adds a new workstream group. Click any workstream name to rename it, change its color, move it up or down, or delete it (only once it has no tasks).
+- **+ Marker**: adds a labeled vertical line on a date, such as a milestone or deadline. Click the marker's label in the header to edit or delete it.
+
+## Shared saving (Supabase)
+
+By default, edits are saved only in each person's browser. To share one plan across the team:
+
+1. Create a free project at [supabase.com](https://supabase.com).
+2. In **SQL Editor**, run [`supabase/setup.sql`](supabase/setup.sql).
+3. In **Project Settings → API**, copy the **Project URL** and the **anon / publishable** key.
+4. Paste them into `index.html`: search for `const SUPABASE_URL = ''` and `const SUPABASE_KEY = ''`.
+   They sit inside the JSON-encoded template near the bottom of the file, so keep the quotes as they are.
+5. Commit and redeploy.
+
+The status next to the title shows **Saved · shared** once it's connected.
+
+How syncing works:
+
+- Edits save automatically about half a second after you stop typing.
+- Each browser checks for teammates' changes every 8 seconds, and again whenever the tab regains focus.
+- When two people edit at the same time, the changes are merged item by item (task, workstream, marker). If both people edited the same item, the later save wins.
+- Offline edits are kept in the browser and merged in when the connection returns.
+
+Note: the anon key is public by design, and the password screen is checked in the browser. Anyone who has the page can read and edit the plan.
