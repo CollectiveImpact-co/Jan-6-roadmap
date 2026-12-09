@@ -8,7 +8,7 @@ const bundle = readFileSync(join(__dirname, '..', 'index.html'), 'utf8');
 const template = JSON.parse(bundle.match(/<script type="__bundler\/template">([\s\S]*?)<\/script>/)[1]);
 const logic = template.match(/<script type="text\/x-dc"[^>]*>([\s\S]*?)<\/script>/)[1];
 
-function openPrivateRoadmap(storage = new Map()) {
+function openPrivateRoadmap(storage = new Map(), globals = {}) {
   const context = {
     DCLogic: class {
       constructor(props) { this.props = props; }
@@ -20,7 +20,8 @@ function openPrivateRoadmap(storage = new Map()) {
       setItem: (key, value) => storage.set(key, value)
     },
     sessionStorage: { getItem: () => null },
-    confirm: () => true
+    confirm: () => true,
+    ...globals
   };
   const localLogic = logic.replace(/const SUPABASE_URL = '[^']*';/, "const SUPABASE_URL = '';");
   const app = vm.runInNewContext(localLogic + '\nnew Component({})', context);
@@ -170,4 +171,36 @@ test('regrouping a previously updated plan respects a deleted goal and existing 
   app.renderVals().deleteSel();
   app = openPrivateRoadmap(storage);
   assert.ok(!app.state.tasks.some(t => t.id === 'instagram-outreach'));
+});
+
+test('markers can be dragged or nudged to another day and stay there', () => {
+  const storage = new Map(), listeners = {};
+  const window = { addEventListener: (k, f) => listeners[k] = f, removeEventListener: k => delete listeners[k] };
+  const app = openPrivateRoadmap(storage, { window, requestAnimationFrame: () => {} });
+  app.renderVals().addMarker();
+  app.setState({ mkSelId: null });
+  const id = app.state.mkSelId ?? app.state.markers.at(-1).id;
+  const marker = () => app.renderVals().markers.find(m => m.id === id);
+  const day = () => app.state.markers.find(m => m.id === id).day;
+  const at = x => ({ clientX: x, button: 0, preventDefault() {}, stopPropagation() {} });
+  app.moveMk(id, 10);
+
+  marker().onMove(at(500));
+  listeners.pointermove(at(500 - 3 * app.dw()));
+  assert.equal(day(), 7);
+  listeners.pointerup(at(500 - 3 * app.dw()));
+  assert.equal(app.state.mkSelId, null);
+  assert.equal(openPrivateRoadmap(storage).state.markers.find(m => m.id === id).day, 7);
+
+  marker().onMove(at(500));
+  listeners.pointerup(at(501));
+  assert.equal(app.state.mkSelId, id);
+  app.setState({ mkSelId: null });
+
+  marker().nudge({ key: 'ArrowRight', shiftKey: true, preventDefault() {} });
+  marker().nudge({ key: 'ArrowLeft', shiftKey: false, preventDefault() {} });
+  assert.equal(day(), 13);
+  app.moveMk(id, -5);
+  assert.equal(day(), 0);
+  assert.equal(openPrivateRoadmap(storage).state.markers.find(m => m.id === id).day, 0);
 });

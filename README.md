@@ -10,7 +10,7 @@ A single-file Gantt chart (`index.html`). Open it in a browser, or host it on an
 - **+** on a workstream header: adds a task to that workstream.
 - **+** at the end of a task row: inserts a new task directly below it, with the same dates.
 - **+ Workstream**: adds a new workstream group. Click any workstream name to rename it, change its color, move it up or down, or delete it (only once it has no tasks).
-- **+ Marker**: adds a labeled vertical line on a date, such as a milestone or deadline. Click the marker's label in the header to edit or delete it.
+- **+ Marker**: adds a labeled vertical line on a date, such as a milestone or deadline. Drag the marker's label in the header to move it to another day, or focus it and use the left and right arrow keys (hold Shift to move a week). Click the label to edit or delete it.
 
 ## Shared saving (Supabase)
 
