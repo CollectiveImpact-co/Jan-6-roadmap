@@ -204,3 +204,32 @@ test('markers can be dragged or nudged to another day and stay there', () => {
   assert.equal(day(), 0);
   assert.equal(openPrivateRoadmap(storage).state.markers.find(m => m.id === id).day, 0);
 });
+
+test('clicking a dependency line selects it and its delete button removes only that link', () => {
+  const app = openPrivateRoadmap();
+  const view = () => app.renderVals();
+  const click = { stopPropagation() {} };
+  const deps = id => Array.from(app.state.tasks.find(t => t.id === id).deps);
+  const line = key => view().arrows.find(a => a.key === key);
+  const before = deps('t6');
+  assert.ok(before.includes('t1') && before.length > 1);
+  assert.equal(view().linkSelOpen, false);
+
+  line('t1>t6').select(click);
+  assert.equal(view().linkSelOpen, true);
+  assert.equal(view().arrows.filter(a => a.w === 2.5).length, 1);
+  line('t1>t6').select(click);
+  assert.equal(view().linkSelOpen, false);
+
+  const total = view().arrows.length;
+  line('t1>t6').select(click);
+  view().linkSel.remove();
+  assert.deepEqual(deps('t6'), before.filter(id => id !== 't1'));
+  assert.equal(view().arrows.length, total - 1);
+  assert.equal(view().linkSelOpen, false);
+
+  let prevented = false;
+  line('t3>t6').onKey({ key: 'Delete', preventDefault() { prevented = true; } });
+  assert.equal(prevented, true);
+  assert.equal(deps('t6').includes('t3'), false);
+});
