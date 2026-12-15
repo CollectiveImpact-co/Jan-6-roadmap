@@ -151,7 +151,7 @@ test('a private plan gains the meeting rows once and keeps team changes and dele
   assert.match(funding.notes, /Call after lunch\./);
   assert.match(funding.notes, /\$250K/);
   assert.deepEqual(JSON.parse(JSON.stringify(funding)), {
-    ...pipeline, ws: 'parked', s: 31, d: 1, notes: funding.notes
+    ...pipeline, key: funding.key, ws: 'parked', s: 31, d: 1, notes: funding.notes
   });
   assert.equal(app.state.markers[0].label, 'Board check-in');
   assert.equal(app.state.ws.length, 9);
@@ -209,7 +209,9 @@ test('regrouping a previously updated plan respects a deleted goal and existing 
   const byId = new Map(app.state.tasks.map(t => [t.id, t]));
   assert.equal(byId.has('goal-media'), false);
   assert.equal(byId.get('crew').ws, 'event');
-  assert.deepEqual(JSON.parse(JSON.stringify(byId.get('goal-registrations'))), legacy.tasks[0]);
+  const { key: registrationsKey, ...registrations } = JSON.parse(JSON.stringify(byId.get('goal-registrations')));
+  assert.match(registrationsKey, /^EV-\d+$/);
+  assert.deepEqual(registrations, legacy.tasks[0]);
   assert.equal(byId.get('chamber-site-implementation').s, 13);
   app.setState({ selId: 'instagram-outreach' });
   app.renderVals().deleteSel();
