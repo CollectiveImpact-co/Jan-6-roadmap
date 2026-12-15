@@ -15,6 +15,29 @@ A single-file Gantt chart (`index.html`). Open it in a browser, or host it on an
 - **+ Workstream**: adds a new workstream group. Click any workstream name to rename it, change its color, move it up or down, or delete it (only once it has no tasks).
 - **+ Marker**: adds a labeled vertical line on a date, such as a milestone or deadline. Drag the marker's label in the header to move it to another day, or focus it and use the left and right arrow keys (hold Shift to move a week). Click the label to edit or delete it.
 
+## Views
+
+The **Timeline / List** switch next to the title changes how the same plan is shown. Both views read and save the same shared plan, so an edit in one appears in the other (and for teammates) right away. The page remembers the last view; a link ending in `#list` opens the List view.
+
+- **Timeline**: the Gantt chart described above.
+- **List**: a table of every task, grouped by workstream, with ID, status, owners, start and due dates, length, a schedule column (*3 days overdue*, *Blocked by CF-5*, *Waiting on OUT-7*, *Due in 2 days*, *Starts 12/19*) and the IDs each task depends on.
+  - Summary cards at the top show schedule health, progress, overdue tasks, tasks due in the next 7 days, tasks with no owner, and open tasks per person. Click **Overdue**, **Due this week** or **No owner** to filter the table; click a person to show only their tasks (the same filter as the name chips in the header).
+  - Search by title, ID or owner, filter by status, group by workstream, status, owner or nothing, and sort by plan order, due date, start date or ID. Collapsed workstreams match the timeline's.
+  - Change a task's status straight from its row. Click a task to open its drawer on the right: edit the title, status, dates, workstream, owners, milestones and notes; add or remove dependencies by ID; and see what it blocks, whether a late dependency is holding it up, and its *slack*, the number of days it can slip before the January 6 event moves. Press Escape or × to close the drawer.
+
+## Task IDs
+
+Every task has a short ID such as `CF-8`: its workstream's code plus a number. Use IDs to refer to tasks in messages, notes and automations.
+
+- IDs are saved with the plan and never change, even when a task is renamed, reordered or moved to another workstream. A deleted task's ID is not reused.
+- New tasks get the next number for their workstream. Workstreams keep a code (for example `EV`, `CF`, `OUT`); new workstreams get one from their name.
+- The CSV export has a `key` column with each task's ID, and importing a CSV keeps them.
+- A copy of this page from before IDs existed drops them when it saves. The current page then assigns IDs again from the row order, which can differ from the originals if rows were moved in the meantime. After deploying, ask everyone to reload any open tabs.
+
+## Tests
+
+`node --test tests/*.cjs` runs the tests against the logic inside `index.html`.
+
 ## Shared saving (Supabase)
 
 By default, edits are saved only in each person's browser. To share one plan across the team:
